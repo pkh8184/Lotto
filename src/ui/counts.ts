@@ -1,6 +1,7 @@
 import { STR } from '../strings/ko';
 import { ball, clear, el, section } from './dom';
 import { SIM_TOTAL } from './records';
+import { renderDonut } from './donut';
 import { renderSourceToggle } from './source';
 import type { Source, SourceToggle } from './source';
 
@@ -9,7 +10,7 @@ const nf = new Intl.NumberFormat('ko-KR');
 
 export type CountsUi = {
   toggle: SourceToggle;
-  update: (counts: number[] | null, targetRound: number | null) => void;
+  update: (counts: number[] | null, targetRound: number | null, top10?: number[] | null) => void;
 };
 
 export function renderCounts(host: HTMLElement, onSource: (s: Source) => void): CountsUi {
@@ -17,6 +18,9 @@ export function renderCounts(host: HTMLElement, onSource: (s: Source) => void): 
   body.appendChild(el('p', 'muted', STR.counts.explain(nf.format(TOTAL_PICKS))));
   const toggle = renderSourceToggle(onSource);
   body.appendChild(toggle.root);
+
+  const donut = renderDonut(body);
+  const donutBox = body.lastElementChild as HTMLElement;
 
   const sortBar = el('div', 'seg');
   sortBar.setAttribute('role', 'group');
@@ -79,8 +83,10 @@ export function renderCounts(host: HTMLElement, onSource: (s: Source) => void): 
 
   return {
     toggle,
-    update: (counts, targetRound) => {
+    update: (counts, targetRound, top10) => {
       data = counts;
+      donutBox.hidden = !(counts && top10);
+      if (counts && top10) donut.update(counts, top10);
       round = targetRound;
       render();
     },

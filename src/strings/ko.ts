@@ -77,6 +77,15 @@ export const STR = {
     info: (round: number, total: string, expected: string) =>
       `대상 회차: ${round}회 · 총 ${total}번 중 기대값은 번호당 약 ${expected}번`,
     sub: (pct: string, diff: string) => `${pct}% · 기대값 대비 ${diff}`,
+    donut: {
+      centerLabel: '추천 10개',
+      topName: '추천 10개',
+      restName: '나머지 35개',
+      legend: (count: string, pct: string) => `${count}회 · ${pct}%`,
+      baseline: (expected: string, diff: string) => `번호가 모두 똑같이 나온다면 10개 비율은 ${expected}% (차이 ${diff}%p)`,
+      tip: (name: string, count: string, pct: string) => `${name} ${count}회 (${pct}%)`,
+      aria: (pct: string, expected: string) => `추천 10개가 전체 뽑힌 횟수의 ${pct}%를 차지합니다. 기대 비율은 ${expected}%입니다.`,
+    },
   },
   records: {
     title: '100만 회 시뮬레이션 기록',

@@ -93,3 +93,19 @@ input, select, textarea, button { font-size:16px; }
 .rec-row .ball { width:30px; height:30px; font-size:13px; }
 .rec-row .balls { gap:4px; }
 .csv-btn { margin-top:16px; }
+
+.donut { margin:12px 0 16px; }
+.donut[hidden] { display:none; }
+.donut-chart { position:relative; width:200px; height:200px; margin:0 auto; }
+.donut-svg { display:block; width:200px; height:200px; touch-action:manipulation; }
+.donut-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; }
+.donut-pct { font-size:28px; font-weight:700; color:var(--fg); font-variant-numeric:tabular-nums; }
+.donut-cap { font-size:13px; color:var(--muted); }
+.donut-tip { position:absolute; transform:translate(-50%,-100%); background:#fff; color:var(--fg); border:1px solid #E5E8EB; border-radius:8px; padding:6px 10px; font-size:13px; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.12); pointer-events:none; z-index:2; }
+.donut-tip[hidden] { display:none; }
+.donut-legend { list-style:none; margin:14px 0 0; padding:0; }
+.donut-leg { display:flex; align-items:center; gap:8px; padding:4px 0; font-size:14px; color:var(--fg); }
+.donut-dot { flex:none; width:10px; height:10px; border-radius:50%; }
+.donut-leg-name { flex:1; min-width:0; }
+.donut-leg-val { color:var(--muted); font-variant-numeric:tabular-nums; }
+.donut-base { text-align:center; }

@@ -36,7 +36,7 @@ type WorkerReply =
   | { kind: 'csv'; seq: number; result: Blob }
   | { kind: 'recommend' | 'backtest' | 'records' | 'search' | 'csv'; seq: number; error: string };
 
-type SimCtx = { source: Source; round: number; weights: Weights; counts: number[] };
+type SimCtx = { source: Source; round: number; weights: Weights; counts: number[]; top10: number[] };
 
 async function main(): Promise<void> {
   const app = document.getElementById('app') as HTMLElement;
@@ -57,11 +57,11 @@ async function main(): Promise<void> {
     renderHeader(app, draws);
     renderRecommend(app, official);
 
-    let custom: { weights: Weights; counts: number[]; round: number } | null = null;
+    let custom: { weights: Weights; counts: number[]; top10: number[]; round: number } | null = null;
     let source: Source = 'official';
     const simCtx = (): SimCtx | null => {
-      if (source === 'custom' && custom) return { source, round: custom.round, weights: custom.weights, counts: custom.counts };
-      if (official) return { source: 'official', round: official.targetRound, weights: DEFAULT_WEIGHTS, counts: official.counts };
+      if (source === 'custom' && custom) return { source, round: custom.round, weights: custom.weights, counts: custom.counts, top10: custom.top10 };
+      if (official) return { source: 'official', round: official.targetRound, weights: DEFAULT_WEIGHTS, counts: official.counts, top10: official.top10 };
       return null;
     };
     const simRequest = (c: SimCtx) => ({
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
       const avail = custom !== null;
       countsUi.toggle.set(source, avail);
       recordsUi.toggle.set(source, avail);
-      countsUi.update(c ? c.counts : null, c ? c.round : null);
+      countsUi.update(c ? c.counts : null, c ? c.round : null, c ? c.top10 : null);
       invalidateSim();
       recordsUi.setContext(c ? c.round : null);
       countsUi.toggle.setDisabled(false);
@@ -175,7 +175,7 @@ async function main(): Promise<void> {
       } else if (m.kind === 'recommend') {
         weightsUi.setRunning(false);
         weightsUi.showResult(m.result, pendingWeights.recommend);
-        custom = { weights: pendingWeights.recommend, counts: m.result.counts, round: m.result.targetRound };
+        custom = { weights: pendingWeights.recommend, counts: m.result.counts, top10: m.result.top10, round: m.result.targetRound };
         refreshScores();
         if (source === 'custom') applySource(source);
         else { countsUi.toggle.set(source, true); recordsUi.toggle.set(source, true); }
