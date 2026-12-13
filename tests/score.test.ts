@@ -17,7 +17,7 @@ describe('scoreNumbers', () => {
     const r = scoreNumbers([d(1, [11, 21, 2, 3, 4, 5])], DEFAULT_WEIGHTS);
     for (const n of [1, 31, 41]) expect(get(r, n).factors.lastDigit).toBeCloseTo(0.95);
     expect(get(r, 21).factors.lastDigit).toBe(1);
-    expect(get(r, 21).factors.lastDraw).toBeCloseTo(0.5);
+    expect(get(r, 21).factors.lastDraw).toBeCloseTo(0.1);
   });
   it('recent5 count 3 -> 1.15', () => {
     const h = [d(1, [7, 40, 41, 42, 43, 44]), d(2, [7, 1, 2, 3, 4, 5]), d(3, [8, 9, 10, 11, 12, 13]), d(4, [7, 14, 15, 16, 17, 18]), d(5, [19, 20, 21, 22, 23, 24])];
@@ -37,7 +37,7 @@ describe('scoreNumbers', () => {
   it('lastDraw weight 2 clamps score to 0.01', () => {
     const r = scoreNumbers([d(1, [1, 2, 3, 4, 5, 6])], { ...ZERO, lastDraw: 2 });
     expect(get(r, 1).score).toBe(0.01);
-    expect(get(r, 1).factors.lastDraw).toBeCloseTo(0);
+    expect(get(r, 1).factors.lastDraw).toBeCloseTo(-0.8);
   });
   it('empty history -> all score 1', () => {
     for (const x of scoreNumbers([], DEFAULT_WEIGHTS)) expect(x.score).toBe(1);

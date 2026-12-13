@@ -40,7 +40,7 @@ export const STR = {
     sortedBy: (label: string) => `정렬 기준: ${label}`,
   },
   rules: {
-    lastDraw: { label: '직전 회차 출현', desc: '직전 회차에 나온 번호는 점수를 낮춥니다.' },
+    lastDraw: { label: '직전 회차 출현', desc: '직전 회차에 나온 번호는 점수를 크게(90%) 낮춥니다.' },
     recent5: { label: '최근 5회 다출현', desc: '최근 5회 중 2회 이상 나온 번호는 점수를 높입니다.' },
     recent10: { label: '최근 10회 다출현', desc: '최근 10회 중 4회 이상 나온 번호는 점수를 높입니다.' },
     gap: { label: '미출현 기간', desc: '오래 나오지 않은 번호일수록 점수를 높입니다(상한 있음).' },

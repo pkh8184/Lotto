@@ -2,7 +2,7 @@ import type { Draw, RuleKey, ScoreDetail, Weights } from './types';
 
 const NUMBER_COUNT = 45;
 const MIN_SCORE = 0.01;
-const LAST_DRAW_DELTA = -0.5;
+const LAST_DRAW_DELTA = -0.9;
 const RECENT5_WINDOW = 5;
 const RECENT5_MIN_COUNT = 2;
 const RECENT10_WINDOW = 10;
