@@ -7,3 +7,4 @@ export * from './combos';
 export * from './backtest';
 export * from './recommend';
 export * from './history';
+export * from './records';

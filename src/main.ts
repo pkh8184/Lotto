@@ -7,6 +7,9 @@ import { renderHeader } from './ui/header';
 import { renderRecommend } from './ui/recommend';
 import { renderScores } from './ui/scores';
 import { renderWeights } from './ui/weights';
+import { renderCounts } from './ui/counts';
+import { renderRecords, PAGE_SIZE } from './ui/records';
+import type { Source } from './ui/source';
 import { renderPast } from './ui/past';
 import { renderBacktest } from './ui/backtest';
 import { renderFooter } from './ui/footer';
@@ -28,7 +31,12 @@ async function loadJson<T>(name: string): Promise<T> {
 type WorkerReply =
   | { kind: 'recommend'; seq: number; result: Recommendation }
   | { kind: 'backtest'; seq: number; result: BacktestResult }
-  | { kind: 'recommend' | 'backtest'; seq: number; error: string };
+  | { kind: 'records'; seq: number; result: number[][] }
+  | { kind: 'search'; seq: number; result: { total: number; indices: number[] } }
+  | { kind: 'csv'; seq: number; result: Blob }
+  | { kind: 'recommend' | 'backtest' | 'records' | 'search' | 'csv'; seq: number; error: string };
+
+type SimCtx = { source: Source; round: number; weights: Weights; counts: number[] };
 
 async function main(): Promise<void> {
   const app = document.getElementById('app') as HTMLElement;
@@ -49,7 +57,55 @@ async function main(): Promise<void> {
     renderHeader(app, draws);
     renderRecommend(app, official);
 
-    let custom: { weights: Weights; counts: number[] } | null = null;
+    let custom: { weights: Weights; counts: number[]; round: number } | null = null;
+    let source: Source = 'official';
+    const simCtx = (): SimCtx | null => {
+      if (source === 'custom' && custom) return { source, round: custom.round, weights: custom.weights, counts: custom.counts };
+      if (official) return { source: 'official', round: official.targetRound, weights: DEFAULT_WEIGHTS, counts: official.counts };
+      return null;
+    };
+    const simRequest = (c: SimCtx) => ({
+      history: draws.filter((d) => d.round < c.round),
+      weights: c.weights,
+      seed: c.round,
+      iterations: ITERATIONS,
+    });
+    let lastFrom = 1;
+    const sendSim = (m: { kind: 'records'; from: number; count: number } | { kind: 'search'; combo: number[] } | { kind: 'csv' }): void => {
+      const c = simCtx();
+      if (!c) return;
+      if (m.kind === 'records') lastFrom = m.from;
+      const seq = ++seqs[m.kind];
+      worker.postMessage({ ...m, seq, ...simRequest(c) } as WorkerRequest);
+    };
+    const invalidateSim = (): void => { seqs.records++; seqs.search++; seqs.csv++; };
+    let countsUi: ReturnType<typeof renderCounts>;
+    let recordsUi: ReturnType<typeof renderRecords>;
+    const applySource = (s: Source): void => {
+      source = s;
+      const c = simCtx();
+      const avail = custom !== null;
+      countsUi.toggle.set(source, avail);
+      recordsUi.toggle.set(source, avail);
+      countsUi.update(c ? c.counts : null, c ? c.round : null);
+      invalidateSim();
+      recordsUi.setContext(c ? c.round : null);
+      countsUi.toggle.setDisabled(false);
+      if (c) { setSimBusy(STR.records.loading); sendSim({ kind: 'records', from: 1, count: PAGE_SIZE }); }
+    };
+    const setSimBusy = (t: string | null): void => {
+      recordsUi.setBusy(t);
+      countsUi.toggle.setDisabled(t !== null);
+    };
+    const onSource = (s: Source): void => applySource(s);
+    countsUi = renderCounts(app, onSource);
+    recordsUi = renderRecords(app, {
+      onSource,
+      onPage: (from) => { setSimBusy(STR.records.loading); sendSim({ kind: 'records', from, count: PAGE_SIZE }); },
+      onSearch: (combo) => { setSimBusy(STR.records.searching); sendSim({ kind: 'search', combo }); },
+      onCsv: () => { setSimBusy(STR.records.csvPreparing); sendSim({ kind: 'csv' }); },
+    });
+
     let current: Weights = { ...DEFAULT_WEIGHTS };
     const countsFor = (w: Weights): number[] | null => {
       if (custom && sameWeights(custom.weights, w)) return custom.counts;
@@ -59,9 +115,9 @@ async function main(): Promise<void> {
     const scoresUi = renderScores(app, scoreNumbers(draws, current), countsFor(current));
     const refreshScores = (): void => scoresUi.update(scoreNumbers(draws, current), countsFor(current));
 
-    const seqs = { recommend: 0, backtest: 0 };
+    const seqs = { recommend: 0, backtest: 0, records: 0, search: 0, csv: 0 };
     const pendingWeights: Record<'recommend' | 'backtest', Weights> = { recommend: current, backtest: current };
-    const send = (kind: WorkerRequest['kind'], weights: Weights): void => {
+    const send = (kind: 'recommend' | 'backtest', weights: Weights): void => {
       const seq = ++seqs[kind];
       pendingWeights[kind] = weights;
       worker.postMessage({ kind, seq, history: draws, weights, iterations: ITERATIONS } satisfies WorkerRequest);
@@ -95,14 +151,34 @@ async function main(): Promise<void> {
       if (m.seq !== seqs[m.kind]) return;
       if ('error' in m) {
         if (m.kind === 'recommend') { weightsUi.setRunning(false); weightsUi.showError(); }
-        else bt.showError();
+        else if (m.kind === 'backtest') bt.showError();
+        else { recordsUi.showError(); countsUi.toggle.setDisabled(false); }
         return;
       }
-      if (m.kind === 'recommend') {
+      if (m.kind === 'records') {
+        recordsUi.showPage(m.result, lastFrom);
+        setSimBusy(null);
+      } else if (m.kind === 'search') {
+        recordsUi.showSearch(m.result);
+        setSimBusy(null);
+      } else if (m.kind === 'csv') {
+        const c = simCtx();
+        const url = URL.createObjectURL(m.result);
+        const a = el('a');
+        a.href = url;
+        a.download = `lotto-sim-${c ? c.round : 0}-${c ? c.source : 'official'}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setSimBusy(null);
+      } else if (m.kind === 'recommend') {
         weightsUi.setRunning(false);
         weightsUi.showResult(m.result, pendingWeights.recommend);
-        custom = { weights: pendingWeights.recommend, counts: m.result.counts };
+        custom = { weights: pendingWeights.recommend, counts: m.result.counts, round: m.result.targetRound };
         refreshScores();
+        if (source === 'custom') applySource(source);
+        else { countsUi.toggle.set(source, true); recordsUi.toggle.set(source, true); }
       } else {
         bt.show(m.result, pendingWeights.backtest);
       }
@@ -111,8 +187,10 @@ async function main(): Promise<void> {
       weightsUi.setRunning(false);
       weightsUi.showError();
       bt.showError();
+      recordsUi.showError(); countsUi.toggle.setDisabled(false);
     };
 
+    applySource('official');
     runBacktest(DEFAULT_WEIGHTS);
   } catch {
     clear(app);
